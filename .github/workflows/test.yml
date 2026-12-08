@@ -39,7 +39,7 @@ jobs:
       - name: Install
         id: install
         run: |
-          script/setup --dev --transformers --qwen3-asr --hass
+          script/setup --dev --cohere --qwen3-asr --hass
 
       - name: Run tests
         run: script/test

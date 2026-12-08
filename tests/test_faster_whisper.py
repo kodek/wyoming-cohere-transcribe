@@ -26,10 +26,29 @@ def _download_sherpa_model(streaming: bool) -> None:
     _ensure_model(model_id, _LOCAL_DIR, revision=revision)
 
 
+def _download_cohere_model() -> None:
+    from huggingface_hub import snapshot_download
+
+    from wyoming_faster_whisper.const import COHERE_MODEL
+
+    snapshot_download(
+        COHERE_MODEL,
+        cache_dir=_LOCAL_DIR,
+        allow_patterns=["*.json", "*.jinja", "model.safetensors"],
+    )
+
+
+def _installed(module: str) -> bool:
+    try:
+        return importlib.util.find_spec(module) is not None
+    except ModuleNotFoundError:
+        return False
+
+
 def _needs(module: str):
     """Skip a param when the backend's package isn't installed (e.g. funasr in CI)."""
     return pytest.mark.skipif(
-        importlib.util.find_spec(module) is None,
+        not _installed(module),
         reason=f"{module} not installed",
     )
 
@@ -58,6 +77,18 @@ def _needs(module: str):
             ["--vad-clip"],
             marks=_needs("funasr"),
         ),
+        pytest.param(
+            "cohere",
+            "CohereLabs/cohere-transcribe-2.0-nano",
+            [],
+            marks=_needs("transformers.models.cohere_asr_v2"),
+        ),
+        pytest.param(
+            "cohere",
+            "cohere-transcribe-2.0-nano",
+            ["--vad-clip", "cohere"],
+            marks=_needs("transformers.models.cohere_asr_v2"),
+        ),
     ],
 )
 @pytest.mark.asyncio
@@ -69,6 +100,8 @@ async def test_faster_whisper(stt_library: str, model: str, extra_args: list) ->
         await asyncio.to_thread(
             _download_sherpa_model, "--sherpa-streaming" in extra_args
         )
+    elif stt_library == "cohere":
+        await asyncio.to_thread(_download_cohere_model)
 
     proc = await asyncio.create_subprocess_exec(
         sys.executable,
@@ -105,6 +138,9 @@ async def test_faster_whisper(stt_library: str, model: str, extra_args: list) ->
 
         info = Info.from_event(event)
         assert len(info.asr) == 1, "Expected one asr service"
+        if stt_library == "cohere":
+            # Clients record the name without the organization.
+            assert info.asr[0].models[0].name == "cohere-transcribe-2.0-nano"
         break
 
     await async_write_event(Transcribe().event(), proc.stdin)

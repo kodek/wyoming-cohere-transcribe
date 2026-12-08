@@ -16,6 +16,8 @@ from wyoming_faster_whisper.const import (
     CANARY_LANGUAGES,
     CANARY_MIN_MEMORY_BYTES,
     CANARY_MODEL,
+    COHERE_LANGUAGES,
+    COHERE_MODEL,
     FLUID_MODEL,
     FLUID_REVISION,
     GIGAAM_LANGUAGES,
@@ -45,6 +47,7 @@ _ALL_AVAILABLE = dict(
     has_onnx_asr=True,
     has_funasr=True,
     has_qwen3_asr=True,
+    has_cohere=True,
 )
 
 
@@ -239,6 +242,26 @@ def test_auto_never_selects_qwen3_asr() -> None:
         assert _guess(SttLibrary.AUTO, language) != SttLibrary.QWEN3_ASR
 
 
+def test_explicit_cohere_kept_when_available() -> None:
+    assert _guess(SttLibrary.COHERE, "en") == SttLibrary.COHERE
+
+
+def test_explicit_cohere_falls_back_when_missing() -> None:
+    assert (
+        _guess(SttLibrary.COHERE, "en", has_cohere=False) == SttLibrary.FASTER_WHISPER
+    )
+
+
+def test_auto_never_selects_cohere() -> None:
+    for language in ("en", "ru", "zh", "de", None):
+        assert _guess(SttLibrary.AUTO, language) != SttLibrary.COHERE
+
+
+def test_cohere_default_model_is_nano() -> None:
+    for language in ("en", "de", None):
+        assert guess_model(SttLibrary.COHERE, language, is_arm=False) == COHERE_MODEL
+
+
 def test_explicit_faster_whisper_is_passthrough() -> None:
     assert (
         _guess(SttLibrary.FASTER_WHISPER, "en", has_sherpa=False)
@@ -325,6 +348,7 @@ def test_faster_whisper_gpu_default_ignores_arm() -> None:
         SttLibrary.ONNX_ASR,
         SttLibrary.FUNASR,
         SttLibrary.QWEN3_ASR,
+        SttLibrary.COHERE,
     ],
 )
 def test_other_backends_keep_the_same_default_model_on_gpu(library) -> None:
@@ -625,6 +649,7 @@ def test_auto_does_not_report_qwen3_only_languages() -> None:
         (SttLibrary.FUNASR, SENSE_VOICE_LANGUAGES),
         (SttLibrary.SHERPA, PARAKEET_LANGUAGES),
         (SttLibrary.QWEN3_ASR, QWEN3_ASR_LANGUAGES),
+        (SttLibrary.COHERE, COHERE_LANGUAGES),
     ],
 )
 def test_explicit_backend_reports_only_its_own_languages(library, expected) -> None:
@@ -641,6 +666,11 @@ def test_custom_model_is_not_narrowed_to_the_default_models_languages(
     languages = _languages(library, model="user/korean-ctc-onnx")
     assert WHISPER_LANGUAGES <= languages
     assert library_languages(library) <= languages
+
+
+@pytest.mark.parametrize("model", [COHERE_MODEL, "CohereLabs/cohere-transcribe-2.0"])
+def test_explicit_cohere_model_reports_only_its_languages(model) -> None:
+    assert _languages(SttLibrary.COHERE, model=model) == COHERE_LANGUAGES
 
 
 def test_explicit_qwen3_reports_filipino_and_cantonese() -> None:

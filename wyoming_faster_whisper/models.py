@@ -13,6 +13,8 @@ from .const import (
     CANARY_LANGUAGES,
     CANARY_MIN_MEMORY_BYTES,
     CANARY_MODEL,
+    COHERE_LANGUAGES,
+    COHERE_MODEL,
     FLUID_MODEL,
     FLUID_REVISION,
     GIGAAM_LANGUAGES,
@@ -169,6 +171,8 @@ class ModelLoader:
             "has_funasr": _module_available("funasr"),
             "has_qwen3_asr": _module_available("onnxruntime")
             and _module_available("tokenizers"),
+            "has_cohere": _module_available("transformers")
+            and _module_available("torch"),
         }
         _LOGGER.debug("Backends available: %s", available)
 
@@ -203,9 +207,14 @@ class ModelLoader:
             streaming = self.is_streaming(stt_library)
             if language in library_languages(stt_library, streaming=streaming):
                 languages.add(language)
-            elif self.model is not None and language in WHISPER_LANGUAGES:
+            elif (
+                (self.model is not None)
+                and (stt_library != SttLibrary.COHERE)
+                and (language in WHISPER_LANGUAGES)
+            ):
                 # A custom model's languages are unknown; the backend's default
                 # model list would wrongly narrow it (e.g. to GigaAM's "ru").
+                # Every Cohere Transcribe model has the same languages.
                 languages.add(language)
 
         return languages
@@ -410,6 +419,17 @@ class ModelLoader:
                 device=self.device,
             )
 
+        if stt_library == SttLibrary.COHERE:
+            from .cohere_handler import CohereTranscriber  # noqa: F811
+
+            return CohereTranscriber(
+                model,
+                cache_dir=self.download_dir,
+                local_files_only=local_files_only,
+                cpu_threads=self.cpu_threads,
+                device=self.device,
+            )
+
         if stt_library == SttLibrary.FUNASR:
             from .funasr_handler import FunASRTranscriber  # noqa: F811
 
@@ -500,6 +520,7 @@ ALL_LANGUAGES = (
     | GIGAAM_LANGUAGES
     | SENSE_VOICE_LANGUAGES
     | QWEN3_ASR_LANGUAGES
+    | COHERE_LANGUAGES
 )
 
 
@@ -520,6 +541,9 @@ def library_languages(
 
     if stt_library == SttLibrary.QWEN3_ASR:
         return QWEN3_ASR_LANGUAGES
+
+    if stt_library == SttLibrary.COHERE:
+        return COHERE_LANGUAGES
 
     # faster-whisper and transformers both run Whisper checkpoints. AUTO only
     # reaches here as a fallback, which is faster-whisper.
@@ -551,6 +575,7 @@ def guess_stt_library(
     has_onnx_asr: bool,
     has_funasr: bool,
     has_qwen3_asr: bool = False,
+    has_cohere: bool = False,
     sherpa_streaming: bool = False,
     memory_bytes: Optional[int] = None,
 ) -> SttLibrary:
@@ -630,6 +655,7 @@ def guess_stt_library(
         SttLibrary.ONNX_ASR: has_onnx_asr,
         SttLibrary.FUNASR: has_funasr,
         SttLibrary.QWEN3_ASR: has_qwen3_asr,
+        SttLibrary.COHERE: has_cohere,
     }
     if not available.get(preferred_stt_library, True):
         _LOGGER.debug("Falling back to faster-whisper (missing dependencies)")
@@ -724,6 +750,9 @@ def guess_model(
 
     if stt_library == SttLibrary.FUNASR:
         return "FunAudioLLM/SenseVoiceSmall"
+
+    if stt_library == SttLibrary.COHERE:
+        return COHERE_MODEL
 
     # faster-whisper
     if gpu:

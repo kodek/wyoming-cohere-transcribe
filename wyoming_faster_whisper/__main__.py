@@ -12,7 +12,14 @@ from wyoming.info import AsrModel, AsrProgram, Attribution, Info
 from wyoming.server import AsyncServer, AsyncTcpServer
 
 from . import __version__
-from .const import AUTO_LANGUAGE, AUTO_MODEL, HASS_API_URL, SttLibrary, base_language
+from .const import (
+    AUTO_LANGUAGE,
+    AUTO_MODEL,
+    COHERE_MODEL,
+    HASS_API_URL,
+    SttLibrary,
+    base_language,
+)
 from .cpu import default_cpu_threads
 from .dispatch_handler import DispatchEventHandler
 from .env_args import ENV_PREFIX
@@ -105,7 +112,7 @@ def get_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of CPU threads to use for inference (0 for auto: one per "
         "physical CPU core available; faster-whisper, sherpa-onnx, qwen3-asr, "
-        "and funasr)",
+        "funasr, and cohere)",
     )
     parser.add_argument(
         "--initial-prompt",
@@ -308,6 +315,9 @@ async def main() -> None:
         args.cpu_threads = default_cpu_threads()
         _LOGGER.debug("CPU threads automatically selected: %s", args.cpu_threads)
 
+    if (args.model == AUTO_MODEL) and (args.stt_library == SttLibrary.COHERE):
+        args.model = COHERE_MODEL
+
     # Resolve model name
     model_name = args.model
     model_match = re.match(r"^(tiny|base|small|medium)[.-]int8$", args.model)
@@ -316,6 +326,12 @@ async def main() -> None:
         model_size = model_match.group(1)
         model_name = f"{model_size}-int8"
         args.model = f"rhasspy/faster-whisper-{model_name}"
+
+    # Clients record the model name, so it leaves out the organization.
+    cohere_match = re.match(r"^(?:CohereLabs/)?(cohere-transcribe-[^/]+)$", args.model)
+    if cohere_match:
+        model_name = cohere_match.group(1)
+        args.model = f"CohereLabs/{model_name}"
 
     if args.language == AUTO_LANGUAGE:
         # Whisper does not understand auto

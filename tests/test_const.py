@@ -6,12 +6,14 @@ These are dependency-free (no STT backend required) so they run everywhere.
 import pytest
 
 from wyoming_faster_whisper.const import (
+    COHERE_LANGUAGES,
     GIGAAM_LANGUAGES,
     KROKO_STREAMING_LANGUAGES,
     PARAKEET_LANGUAGES,
     QWEN3_ASR_LANGUAGES,
     SENSE_VOICE_LANGUAGES,
     canonical_language_code,
+    cohere_language,
     qwen3_asr_language,
     sense_voice_language,
 )
@@ -74,6 +76,33 @@ def test_qwen3_asr_language(code, expected) -> None:
     assert qwen3_asr_language(code) == expected
 
 
+# --- Cohere Transcribe language normalization ------------------------------
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        ("en", "en"),
+        ("EN", "en"),
+        ("en-US", "en"),
+        ("pt_BR", "pt"),
+        ("zh-HK", "zh"),
+        # Unsupported or empty: the model detects the language.
+        ("ru", None),
+        ("auto", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_cohere_language(code, expected) -> None:
+    assert cohere_language(code) == expected
+
+
+def test_advertised_cohere_codes_all_resolve() -> None:
+    for code in COHERE_LANGUAGES:
+        assert cohere_language(code) == code
+
+
 # --- Advertised language sets ----------------------------------------------
 
 
@@ -97,6 +126,7 @@ def test_advertised_qwen3_codes_all_resolve() -> None:
         PARAKEET_LANGUAGES,
         KROKO_STREAMING_LANGUAGES,
         GIGAAM_LANGUAGES,
+        COHERE_LANGUAGES,
     ],
 )
 def test_advertised_codes_are_canonically_cased(languages) -> None:

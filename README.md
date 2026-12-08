@@ -30,6 +30,33 @@ if you want name biasing)
 
 **NOTE**: Models are downloaded to the first `--data-dir` directory.
 
+## Cohere Transcribe
+
+`--stt-library cohere` runs [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano)
+(450M parameters) or [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)
+(2B) with transformers. It needs the `cohere` extra, which installs transformers
+from its main branch. That extra cannot be installed together with the
+`transformers` extra, but the `transformers` library still works with it.
+
+```sh
+script/setup --cohere
+script/run --stt-library cohere --model cohere-transcribe-2.0-nano \
+    --language en --uri 'tcp://0.0.0.0:10300' --data-dir /data
+```
+
+`--model` takes the name with or without `CohereLabs/`. The server reports it
+without the organization, e.g. `cohere-transcribe-2.0-nano`.
+
+- The model runs in float32 on the CPU and bfloat16 on a GPU.
+  `--cpu-threads` sets the torch thread count.
+- The language of the request is used, or `--language`. For any other language,
+  or none, the model detects the language. On clips shorter than 4 s, set it.
+- Transcripts are verbatim: fillers such as "uh" are kept.
+- Decoding is greedy. `--beam-size` and `--initial-prompt` have no effect.
+- On a clip with no speech, such as 0.08 s of audio, Nano can return invented
+  text. `--vad-clip` does not prevent this: when it finds no speech, the full
+  audio is transcribed.
+
 ## Server-side VAD Endpointing
 
 By default, the server waits for the client to send `audio-stop` before it
@@ -89,6 +116,7 @@ Pinning a backend narrows it:
 | --- | --- |
 | `faster-whisper`, `transformers` | Whisper's 100 (just `en` for a `.en` checkpoint) |
 | `qwen3-asr` | 31 |
+| `cohere` | 14: `ar`, `de`, `el`, `en`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `vi`, `zh` |
 | `sherpa` | 25 (Fluid Speech Pro) |
 | `sherpa --sherpa-streaming` | `de`, `en`, `es`, `fr` (the published Kroko models) |
 | `funasr` | `en`, `ja`, `ko`, `yue`, `zh`, `zh-CN`, `zh-HK`, `zh-TW` (SenseVoice) |
