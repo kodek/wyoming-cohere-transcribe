@@ -44,6 +44,14 @@ script/run --stt-library cohere --model cohere-transcribe-2.0-nano \
     --language en --uri 'tcp://0.0.0.0:10300' --data-dir /data
 ```
 
+The Docker image is `ghcr.io/kodek/wyoming-cohere-transcribe`, for linux/amd64:
+
+```sh
+docker run -it -p 10300:10300 -v /path/to/local/data:/data \
+    ghcr.io/kodek/wyoming-cohere-transcribe \
+    --stt-library cohere --model cohere-transcribe-2.0-nano --language en
+```
+
 `--model` takes the name with or without `CohereLabs/`. The server reports it
 without the organization, e.g. `cohere-transcribe-2.0-nano`.
 
