@@ -23,7 +23,7 @@ RUN \
     \
     && .venv/bin/pip3 install --no-cache-dir \
         --extra-index-url https://www.piwheels.org/simple \
-        -e '.[zeroconf,transformers,sherpa,onnx-asr,qwen3-asr,funasr,hass]' \
+        -e '.[zeroconf,cohere,sherpa,onnx-asr,qwen3-asr,funasr,hass]' \
     \
     && rm -rf /var/lib/apt/lists/*
 
@@ -42,6 +42,9 @@ COPY ./ ./
 ENV HF_HOME=/data \
     XDG_CACHE_HOME=/data \
     MODELSCOPE_CACHE=/data/modelscope
+
+# Hub kernels need a GPU and a C compiler.
+ENV USE_HUB_KERNELS=NO
 
 EXPOSE 10300
 
