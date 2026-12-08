@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0
+
+First release of wyoming-cohere-transcribe, a fork of wyoming-faster-whisper
+3.11.1. Its versions are numbered separately from upstream.
+
+- Add `--stt-library cohere` for [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano)
+  and [Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0),
+  run with transformers in float32 on the CPU. See the README.
+- Add the `cohere` extra. It installs transformers from a pinned commit of its
+  main branch and replaces the `transformers` extra in the Docker image.
+- Publish the Docker image to `ghcr.io/kodek/wyoming-cohere-transcribe`, for
+  linux/amd64 only. Stop publishing to Docker Hub and PyPI.
+- Fix `script/lint` and `script/format` in a checkout whose directory is not
+  named `wyoming-faster-whisper`.
+
 ## 3.11.1
 
 3.11.0 was tagged but not published: with huggingface_hub 2.x, as in the Docker
