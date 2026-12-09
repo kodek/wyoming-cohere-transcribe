@@ -16,6 +16,8 @@ from .vad import has_speech
 
 _LOGGER = logging.getLogger(__name__)
 _RATE = 16000
+# Below this length the model invents text on silence and mishears most words.
+_MIN_SECONDS = 0.25
 
 # Hub kernels need a GPU and a C compiler. transformers reads this at load time.
 os.environ.setdefault("USE_HUB_KERNELS", "NO")
@@ -70,6 +72,12 @@ class CohereTranscriber(Transcriber):
             assert wav_file.getsampwidth() == 2, "Width must be 16-bit (2 bytes)"
             assert wav_file.getnchannels() == 1, "Audio must be mono"
             audio_bytes = wav_file.readframes(wav_file.getnframes())
+
+        if len(audio_bytes) < _MIN_SECONDS * _RATE * 2:
+            _LOGGER.debug(
+                "Audio is shorter than %s s, skipping transcription", _MIN_SECONDS
+            )
+            return ""
 
         # Per-utterance CMVN in the feature extractor scales quiet or short
         # silence up to speech-like variance, causing Nano to invent text.

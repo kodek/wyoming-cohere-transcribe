@@ -64,6 +64,8 @@ without the organization, e.g. `cohere-transcribe-2.0-nano`.
 - Silent or non-speech clips are gated with Silero VAD (`--vad-threshold`,
   default `0.5`; set to `0` to disable) and return an empty transcript without
   running the model. Clips with speech are passed through untrimmed.
+- Clips shorter than 0.25 s return an empty transcript without running the
+  model. At that length it invents text on silence and mishears most words.
 
 ## Server-side VAD Endpointing
 
