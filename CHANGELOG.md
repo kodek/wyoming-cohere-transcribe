@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+- Return an empty transcript for clips shorter than 0.25 s in
+  `--stt-library cohere`, without running the model. Below that length the
+  model invents text on silence and gets most words wrong, even when the VAD
+  detects speech.
+
 ## 1.0.1
 
 - Gate silent and non-speech audio with Silero VAD in `--stt-library cohere`
