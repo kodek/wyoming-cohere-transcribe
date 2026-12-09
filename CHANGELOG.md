@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Gate silent and non-speech audio with Silero VAD in `--stt-library cohere`
+  before running the model, preventing Cohere Transcribe 2 Nano hallucinations
+  on silence and short clips. Controlled by `--vad-threshold` (default `0.5`;
+  set to `0` to disable). Clips with detected speech are passed through
+  untrimmed.
+
 ## 1.0.0
 
 First release of wyoming-cohere-transcribe, a fork of wyoming-faster-whisper
