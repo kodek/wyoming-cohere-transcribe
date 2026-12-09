@@ -1,5 +1,6 @@
 """Code for Cohere Transcribe transcription using HuggingFace's transformers."""
 
+import logging
 import os
 import wave
 from pathlib import Path
@@ -11,7 +12,9 @@ from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
 
 from .const import Transcriber, cohere_language
 from .device import is_gpu, torch_device
+from .vad import has_speech
 
+_LOGGER = logging.getLogger(__name__)
 _RATE = 16000
 
 # Hub kernels need a GPU and a C compiler. transformers reads this at load time.
@@ -28,11 +31,13 @@ class CohereTranscriber(Transcriber):
         local_files_only: bool = False,
         cpu_threads: int = 4,
         device: str = "cpu",
+        vad_threshold: float = 0.5,
     ) -> None:
         """Initialize model."""
         if not is_gpu(device):
             torch.set_num_threads(cpu_threads)
 
+        self.vad_threshold = vad_threshold
         self.processor = AutoProcessor.from_pretrained(
             model_id, cache_dir=cache_dir, local_files_only=local_files_only
         )
@@ -65,6 +70,13 @@ class CohereTranscriber(Transcriber):
             assert wav_file.getsampwidth() == 2, "Width must be 16-bit (2 bytes)"
             assert wav_file.getnchannels() == 1, "Audio must be mono"
             audio_bytes = wav_file.readframes(wav_file.getnframes())
+
+        # Per-utterance CMVN in the feature extractor scales quiet or short
+        # silence up to speech-like variance, causing Nano to invent text.
+        # Gate with Silero VAD without trimming clips that do contain speech.
+        if not has_speech(audio_bytes, threshold=self.vad_threshold):
+            _LOGGER.debug("VAD: no speech detected, skipping transcription")
+            return ""
 
         audio = np.frombuffer(audio_bytes, dtype=np.int16).astype(np.float32) / 32768.0
         inputs = self.processor.apply_transcription_request(

@@ -147,7 +147,8 @@ def get_parser() -> argparse.ArgumentParser:
         "--vad-threshold",
         type=float,
         default=0.5,
-        help="VAD speech probability threshold (default: 0.5, faster-whisper only)",
+        help="VAD speech probability threshold (default: 0.5; faster-whisper "
+        "with --vad-filter, and cohere silence gate where 0 disables it)",
     )
     parser.add_argument(
         "--vad-min-speech-ms",
@@ -370,6 +371,7 @@ async def main() -> None:
         vad_clip_libraries=vad_clip_libraries,
         avg_logprob_cutoff=args.whisper_avg_logprob_cutoff,
         min_words=args.whisper_min_words,
+        vad_threshold=args.vad_threshold,
     )
 
     _warn_if_prompt_unsupported(args, loader)

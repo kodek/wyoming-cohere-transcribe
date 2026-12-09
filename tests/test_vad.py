@@ -8,6 +8,7 @@ from wyoming_faster_whisper.vad import (
     RATE,
     StreamingSpeechClipper,
     clip_to_speech,
+    has_speech,
     speech_span,
 )
 
@@ -102,3 +103,24 @@ def test_settled_span_of_silence_is_none() -> None:
     clipper = StreamingSpeechClipper()
     clipper.process(_silence(2.0))
     assert clipper.settled_span() is None
+
+
+def test_has_speech_rejects_empty_and_short_audio() -> None:
+    assert not has_speech(b"")
+    # Shorter than a single 512-sample (32 ms) VAD window.
+    assert not has_speech(_silence(0.02))
+
+
+def test_has_speech_rejects_silence() -> None:
+    assert not has_speech(_silence(0.08))
+    assert not has_speech(_silence(2.0))
+
+
+def test_has_speech_detects_speech() -> None:
+    assert has_speech(_speech())
+    assert has_speech(_silence(1.0) + _speech() + _silence(1.0))
+
+
+def test_has_speech_can_be_disabled_with_zero_threshold() -> None:
+    assert has_speech(_silence(0.08), threshold=0.0)
+    assert not has_speech(b"", threshold=0.0)

@@ -61,9 +61,9 @@ without the organization, e.g. `cohere-transcribe-2.0-nano`.
   or none, the model detects the language. On clips shorter than 4 s, set it.
 - Transcripts are verbatim: fillers such as "uh" are kept.
 - Decoding is greedy. `--beam-size` and `--initial-prompt` have no effect.
-- On a clip with no speech, such as 0.08 s of audio, Nano can return invented
-  text. `--vad-clip` does not prevent this: when it finds no speech, the full
-  audio is transcribed.
+- Silent or non-speech clips are gated with Silero VAD (`--vad-threshold`,
+  default `0.5`; set to `0` to disable) and return an empty transcript without
+  running the model. Clips with speech are passed through untrimmed.
 
 ## Server-side VAD Endpointing
 

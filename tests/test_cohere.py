@@ -1,6 +1,8 @@
 """Tests for the Cohere Transcribe backend with the Nano model."""
 
 import unicodedata
+import wave
+from pathlib import Path
 
 import pytest
 
@@ -42,3 +44,30 @@ def test_cohere_transcribes(
     wav_path = _DIR / f"living_room_light_{suffix}.wav"
     text = transcriber.transcribe(wav_path, language=language)
     assert _normalize(text) == _normalize(expected)
+
+
+def _write_silence_wav(path: Path, duration_s: float) -> Path:
+    with wave.open(str(path), "wb") as wav_file:
+        wav_file.setframerate(16000)
+        wav_file.setsampwidth(2)
+        wav_file.setnchannels(1)
+        wav_file.writeframes(bytes(int(duration_s * 16000) * 2))
+    return path
+
+
+@pytest.mark.parametrize("duration_s", [0.02, 0.08, 0.20, 3.0])
+@pytest.mark.parametrize("language", ["en", None])
+def test_cohere_returns_empty_on_silence(
+    transcriber: CohereTranscriber,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    duration_s: float,
+    language,
+) -> None:
+    wav_path = _write_silence_wav(tmp_path / f"silence_{duration_s}.wav", duration_s)
+
+    def _fail_generate(*args, **kwargs):
+        raise AssertionError("model.generate() should not run on silent audio")
+
+    monkeypatch.setattr(transcriber.model, "generate", _fail_generate)
+    assert transcriber.transcribe(wav_path, language=language) == ""

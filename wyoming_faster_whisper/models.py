@@ -82,6 +82,7 @@ class ModelLoader:
         vad_clip_libraries: Optional[Set[SttLibrary]] = None,
         avg_logprob_cutoff: Optional[float] = None,
         min_words: int = 1,
+        vad_threshold: float = 0.5,
     ) -> None:
         self.preferred_stt_library = preferred_stt_library
         self.preferred_language = preferred_language
@@ -112,6 +113,7 @@ class ModelLoader:
         # faster-whisper only
         self.avg_logprob_cutoff = avg_logprob_cutoff
         self.min_words = min_words
+        self.vad_threshold = vad_threshold
 
         self._transcriber: Dict[TRANSCRIBER_KEY, Transcriber] = {}
         self._transcriber_lock: Dict[TRANSCRIBER_KEY, asyncio.Lock] = defaultdict(
@@ -428,6 +430,7 @@ class ModelLoader:
                 local_files_only=local_files_only,
                 cpu_threads=self.cpu_threads,
                 device=self.device,
+                vad_threshold=self.vad_threshold,
             )
 
         if stt_library == SttLibrary.FUNASR:
